@@ -133,6 +133,11 @@ class User extends Authenticatable
         return $this->hasMany(DailyCheckin::class);
     }
 
+    public function locationOverrides()
+    {
+        return $this->hasMany(LocationOverride::class);
+    }
+
     // ── Computed ──────────────────────────────────────────────────────────────
 
     public function usedDays(): int

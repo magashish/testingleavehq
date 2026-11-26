@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BankHoliday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\LocationOverride;
 use App\Models\TeamNotice;
 use App\Models\User;
 use Carbon\Carbon;
@@ -75,6 +76,9 @@ class TeamController extends Controller
                 ->where('start_date', '<=', $leaveTo)
                 ->where('end_date', '>=', $leaveFrom),
             'checkins' => fn($q) => $q->where('date', $today),
+            'locationOverrides' => fn($q) => $q
+                ->where('end_date', '>=', $leaveFrom)
+                ->where('start_date', '<=', $leaveTo),
         ])->orderBy('name')->get();
 
         $dayOfWeek = now()->dayOfWeekIso; // 1=Mon … 7=Sun
@@ -147,6 +151,9 @@ class TeamController extends Controller
                 ->where('status', 'approved')
                 ->where('start_date', '<=', $to)
                 ->where('end_date', '>=', $from),
+            'locationOverrides' => fn($q) => $q
+                ->where('end_date', '>=', $from)
+                ->where('start_date', '<=', $to),
         ])->orderBy('name')->get();
 
         // Build day-by-day column info
@@ -315,9 +322,14 @@ class TeamController extends Controller
             return ['s' => $status, 'c' => $color, 'tip' => $tip, 'type_name' => $typeName, 'booked' => true, 'loc' => $empLoc, 'is_medical' => false, 'is_half_day' => $leave->is_half_day, 'half_day_part' => $leave->half_day_part];
         }
 
-        $loc   = $emp->work_location ?? 'unknown';
+        // Check for a temporary location override
+        $override = $emp->locationOverrides
+            ->first(fn($o) => $o->start_date->toDateString() <= $date && $o->end_date->toDateString() >= $date);
+
+        $loc   = $override ? $override->location : ($emp->work_location ?? 'unknown');
+        $tip   = $override ? ($override->locationLabel() . ' (temporary)' . ($override->notes ? ': ' . $override->notes : '')) : null;
         $color = ($loc === 'wfh') ? $wfhLeaveColor : null;
-        return ['s' => $loc, 'c' => $color, 'tip' => null, 'booked' => false, 'loc' => null, 'is_medical' => false];
+        return ['s' => $loc, 'c' => $color, 'tip' => $tip, 'booked' => (bool) $override, 'loc' => null, 'is_medical' => false];
     }
 
     private function getUserStatus(User $emp, string $date, array $publicHolidays = []): string

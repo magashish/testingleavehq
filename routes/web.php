@@ -58,6 +58,10 @@ Route::middleware(['auth', 'verified', 'not_archived'])->group(function () {
     Route::patch('/settings/leave-types/{leaveType}', [SettingsController::class, 'updateLeaveType'])->name('settings.leave-types.update');
     Route::delete('/settings/leave-types/{leaveType}', [SettingsController::class, 'removeLeaveType'])->name('settings.leave-types.remove');
 
+    // Location overrides
+    Route::post('/settings/employees/{user}/location-overrides', [SettingsController::class, 'addLocationOverride'])->name('settings.employees.location-override.add');
+    Route::delete('/settings/location-overrides/{override}', [SettingsController::class, 'removeLocationOverride'])->name('settings.location-override.remove');
+
     // Departments
     Route::post('/settings/departments', [SettingsController::class, 'addDepartment'])->name('settings.departments.add');
     Route::patch('/settings/departments/{department}', [SettingsController::class, 'updateDepartment'])->name('settings.departments.update');

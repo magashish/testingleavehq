@@ -20,6 +20,7 @@
     showCheckinModal: false,
     showPwModal: false, pwEmp: {},
     showArchiveModal: false, archiveEmp: {},
+    showOverrideModal: false, overrideEmp: { id: null, name: '', overrides: [] },
     empColor: '#38bdf8',
     editEmpColor: '#38bdf8',
     editEmp: {},
@@ -233,6 +234,79 @@
                         <button type="submit" class="btn btn-primary" style="background:#f97316;border-color:#f97316;">Archive employee</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </template>
+
+    {{-- ── Temporary Location Override Modal ── --}}
+    <template x-if="showOverrideModal">
+        <div class="modal-overlay" @click.self="showOverrideModal = false">
+            <div class="modal" style="max-width:500px;">
+                <h3>Temporary Location — <span x-text="overrideEmp.name"></span></h3>
+                <p style="font-size:13px;color:#888;margin-bottom:16px;">
+                    Override their usual location for a specific date range (e.g. in-office visit, temporary remote working).
+                </p>
+
+                {{-- Add new override form --}}
+                <form method="POST" :action="'/settings/employees/' + overrideEmp.id + '/location-overrides'">
+                    @csrf
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">From</label>
+                            <input type="date" name="start_date" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">To</label>
+                            <input type="date" name="end_date" class="form-input" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Location during this period</label>
+                            <select name="location" class="form-select" required>
+                                <option value="office">In office</option>
+                                <option value="remote">Remote</option>
+                                <option value="wfh">WFH</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Notes <span style="color:#aaa;font-weight:400;">(optional)</span></label>
+                            <input type="text" name="notes" class="form-input" placeholder="e.g. Client visit" maxlength="200">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-bottom:20px;">Add temporary location</button>
+                </form>
+
+                {{-- Existing overrides list --}}
+                <template x-if="overrideEmp.overrides.length > 0">
+                    <div>
+                        <div style="font-size:11px;font-weight:600;color:#aaa;letter-spacing:.04em;margin-bottom:8px;">EXISTING OVERRIDES</div>
+                        <template x-for="ov in overrideEmp.overrides" :key="ov.id">
+                            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#f9f8f6;margin-bottom:6px;">
+                                <div style="flex:1;min-width:0;">
+                                    <span style="font-size:12px;font-weight:500;" x-text="ov.location_label"></span>
+                                    <span style="font-size:11px;color:#888;margin-left:6px;" x-text="ov.start_date + ' → ' + ov.end_date"></span>
+                                    <template x-if="ov.notes">
+                                        <span style="font-size:11px;color:#aaa;margin-left:6px;" x-text="'(' + ov.notes + ')'"></span>
+                                    </template>
+                                </div>
+                                <form method="POST" :action="'/settings/location-overrides/' + ov.id">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="icon-btn danger" title="Remove" style="width:24px;height:24px;">
+                                        <svg width="12" height="12" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template x-if="overrideEmp.overrides.length === 0">
+                    <p style="font-size:12px;color:#bbb;text-align:center;padding:8px 0;">No temporary overrides set.</p>
+                </template>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" @click="showOverrideModal = false">Close</button>
+                </div>
             </div>
         </div>
     </template>
@@ -506,6 +580,21 @@
                                     <button class="icon-btn" title="Change password"
                                         @click="pwEmp = { id: {{ $emp->id }}, name: '{{ addslashes($emp->name) }}' }; showPwModal = true">
                                         <svg width="14" height="14" fill="none" stroke="#555" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    </button>
+                                    <button class="icon-btn" title="Temporary location override"
+                                        @click="overrideEmp = {
+                                            id: {{ $emp->id }},
+                                            name: '{{ addslashes($emp->name) }}',
+                                            overrides: {!! json_encode($emp->locationOverrides->map(fn($o) => [
+                                                'id'             => $o->id,
+                                                'start_date'     => $o->start_date->format('d M Y'),
+                                                'end_date'       => $o->end_date->format('d M Y'),
+                                                'location'       => $o->location,
+                                                'location_label' => $o->locationLabel(),
+                                                'notes'          => $o->notes,
+                                            ])) !!}
+                                        }; showOverrideModal = true">
+                                        <svg width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
                                     </button>
                                     @if($emp->id !== Auth::id())
                                         <button class="icon-btn" title="Archive employee (they have left)"

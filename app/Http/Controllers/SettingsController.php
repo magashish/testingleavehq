@@ -6,6 +6,7 @@ use App\Models\BankHoliday;
 use App\Models\DailyCheckin;
 use App\Models\Department;
 use App\Models\LeaveType;
+use App\Models\LocationOverride;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ class SettingsController extends Controller
 
         $employees = User::active()->orderBy('name')
             ->withCount(['leaveRequests as used_days' => $usedDaysQuery])
-            ->with('departments')
+            ->with(['departments', 'locationOverrides' => fn($q) => $q->orderBy('start_date')])
             ->get();
 
         $archivedEmployees = User::whereNotNull('archived_at')->orderBy('name')
@@ -193,6 +194,29 @@ class SettingsController extends Controller
         ]);
 
         return back()->with('success', "{$user->name} has been restored.");
+    }
+
+    public function addLocationOverride(Request $request, User $user)
+    {
+        $this->requireManager();
+
+        $validated = $request->validate([
+            'start_date' => 'required|date',
+            'end_date'   => 'required|date|after_or_equal:start_date',
+            'location'   => 'required|in:office,remote,wfh',
+            'notes'      => 'nullable|string|max:200',
+        ]);
+
+        $user->locationOverrides()->create($validated);
+
+        return back()->with('success', "Temporary location set for {$user->name}.");
+    }
+
+    public function removeLocationOverride(LocationOverride $override)
+    {
+        $this->requireManager();
+        $override->delete();
+        return back()->with('success', 'Temporary location removed.');
     }
 
     public function updateDays(Request $request, User $user)
