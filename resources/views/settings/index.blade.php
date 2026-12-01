@@ -21,6 +21,7 @@
     showPwModal: false, pwEmp: {},
     showArchiveModal: false, archiveEmp: {},
     showOverrideModal: false, overrideEmp: { id: null, name: '', overrides: [] }, overrideEditId: null,
+    overrideEditData: { start_date: '', end_date: '', location: 'office', notes: '' },
     empColor: '#38bdf8',
     editEmpColor: '#38bdf8',
     editEmp: {},
@@ -294,7 +295,7 @@
                                                 <span style="font-size:11px;color:#aaa;margin-left:6px;" x-text="'(' + ov.notes + ')'"></span>
                                             </template>
                                         </div>
-                                        <button class="icon-btn" title="Edit" style="width:24px;height:24px;" @click.prevent="overrideEditId = ov.id">
+                                        <button class="icon-btn" title="Edit" style="width:24px;height:24px;" @click.prevent="overrideEditId = ov.id; overrideEditData = { start_date: ov.start_date_raw, end_date: ov.end_date_raw, location: ov.location, notes: ov.notes }">
                                             <svg width="12" height="12" fill="none" stroke="#555" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                                         </button>
                                         <form method="POST" :action="'/settings/location-overrides/' + ov.id">
@@ -313,25 +314,25 @@
                                         <div class="form-row" style="margin-bottom:8px;">
                                             <div class="form-group">
                                                 <label class="form-label" style="font-size:11px;">From</label>
-                                                <input type="date" name="start_date" class="form-input" :value="ov.start_date_raw" required>
+                                                <input type="date" name="start_date" class="form-input" x-model="overrideEditData.start_date" required>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label" style="font-size:11px;">To</label>
-                                                <input type="date" name="end_date" class="form-input" :value="ov.end_date_raw" required>
+                                                <input type="date" name="end_date" class="form-input" x-model="overrideEditData.end_date" required>
                                             </div>
                                         </div>
                                         <div class="form-row" style="margin-bottom:10px;">
                                             <div class="form-group">
                                                 <label class="form-label" style="font-size:11px;">Location</label>
-                                                <select name="location" class="form-select" required>
-                                                    <option value="office" :selected="ov.location === 'office'">In office</option>
-                                                    <option value="remote" :selected="ov.location === 'remote'">Remote</option>
-                                                    <option value="wfh"    :selected="ov.location === 'wfh'">WFH</option>
+                                                <select name="location" class="form-select" x-model="overrideEditData.location" required>
+                                                    <option value="office">In office</option>
+                                                    <option value="remote">Remote</option>
+                                                    <option value="wfh">WFH</option>
                                                 </select>
                                             </div>
                                             <div class="form-group">
                                                 <label class="form-label" style="font-size:11px;">Notes</label>
-                                                <input type="text" name="notes" class="form-input" :value="ov.notes" maxlength="200">
+                                                <input type="text" name="notes" class="form-input" x-model="overrideEditData.notes" maxlength="200">
                                             </div>
                                         </div>
                                         <div style="display:flex;gap:6px;">
