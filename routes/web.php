@@ -60,6 +60,7 @@ Route::middleware(['auth', 'verified', 'not_archived'])->group(function () {
 
     // Location overrides
     Route::post('/settings/employees/{user}/location-overrides', [SettingsController::class, 'addLocationOverride'])->name('settings.employees.location-override.add');
+    Route::patch('/settings/location-overrides/{override}', [SettingsController::class, 'updateLocationOverride'])->name('settings.location-override.update');
     Route::delete('/settings/location-overrides/{override}', [SettingsController::class, 'removeLocationOverride'])->name('settings.location-override.remove');
 
     // Departments

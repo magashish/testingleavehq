@@ -20,7 +20,7 @@
     showCheckinModal: false,
     showPwModal: false, pwEmp: {},
     showArchiveModal: false, archiveEmp: {},
-    showOverrideModal: false, overrideEmp: { id: null, name: '', overrides: [] },
+    showOverrideModal: false, overrideEmp: { id: null, name: '', overrides: [] }, overrideEditId: null,
     empColor: '#38bdf8',
     editEmpColor: '#38bdf8',
     editEmp: {},
@@ -282,20 +282,65 @@
                     <div>
                         <div style="font-size:11px;font-weight:600;color:#aaa;letter-spacing:.04em;margin-bottom:8px;">EXISTING OVERRIDES</div>
                         <template x-for="ov in overrideEmp.overrides" :key="ov.id">
-                            <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:#f9f8f6;margin-bottom:6px;">
-                                <div style="flex:1;min-width:0;">
-                                    <span style="font-size:12px;font-weight:500;" x-text="ov.location_label"></span>
-                                    <span style="font-size:11px;color:#888;margin-left:6px;" x-text="ov.start_date + ' → ' + ov.end_date"></span>
-                                    <template x-if="ov.notes">
-                                        <span style="font-size:11px;color:#aaa;margin-left:6px;" x-text="'(' + ov.notes + ')'"></span>
-                                    </template>
-                                </div>
-                                <form method="POST" :action="'/settings/location-overrides/' + ov.id">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="icon-btn danger" title="Remove" style="width:24px;height:24px;">
-                                        <svg width="12" height="12" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/></svg>
-                                    </button>
-                                </form>
+                            <div style="border-radius:8px;background:#f9f8f6;margin-bottom:6px;overflow:hidden;">
+
+                                {{-- View row --}}
+                                <template x-if="overrideEditId !== ov.id">
+                                    <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;">
+                                        <div style="flex:1;min-width:0;">
+                                            <span style="font-size:12px;font-weight:500;" x-text="ov.location_label"></span>
+                                            <span style="font-size:11px;color:#888;margin-left:6px;" x-text="ov.start_date + ' → ' + ov.end_date"></span>
+                                            <template x-if="ov.notes">
+                                                <span style="font-size:11px;color:#aaa;margin-left:6px;" x-text="'(' + ov.notes + ')'"></span>
+                                            </template>
+                                        </div>
+                                        <button class="icon-btn" title="Edit" style="width:24px;height:24px;" @click.prevent="overrideEditId = ov.id">
+                                            <svg width="12" height="12" fill="none" stroke="#555" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        </button>
+                                        <form method="POST" :action="'/settings/location-overrides/' + ov.id">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="icon-btn danger" title="Remove" style="width:24px;height:24px;">
+                                                <svg width="12" height="12" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4h6v2"/></svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </template>
+
+                                {{-- Edit row --}}
+                                <template x-if="overrideEditId === ov.id">
+                                    <form method="POST" :action="'/settings/location-overrides/' + ov.id" style="padding:10px;">
+                                        @csrf @method('PATCH')
+                                        <div class="form-row" style="margin-bottom:8px;">
+                                            <div class="form-group">
+                                                <label class="form-label" style="font-size:11px;">From</label>
+                                                <input type="date" name="start_date" class="form-input" :value="ov.start_date_raw" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" style="font-size:11px;">To</label>
+                                                <input type="date" name="end_date" class="form-input" :value="ov.end_date_raw" required>
+                                            </div>
+                                        </div>
+                                        <div class="form-row" style="margin-bottom:10px;">
+                                            <div class="form-group">
+                                                <label class="form-label" style="font-size:11px;">Location</label>
+                                                <select name="location" class="form-select" required>
+                                                    <option value="office" :selected="ov.location === 'office'">In office</option>
+                                                    <option value="remote" :selected="ov.location === 'remote'">Remote</option>
+                                                    <option value="wfh"    :selected="ov.location === 'wfh'">WFH</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label class="form-label" style="font-size:11px;">Notes</label>
+                                                <input type="text" name="notes" class="form-input" :value="ov.notes" maxlength="200">
+                                            </div>
+                                        </div>
+                                        <div style="display:flex;gap:6px;">
+                                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                            <button type="button" class="btn btn-outline btn-sm" @click="overrideEditId = null">Cancel</button>
+                                        </div>
+                                    </form>
+                                </template>
+
                             </div>
                         </template>
                     </div>
@@ -589,11 +634,13 @@
                                                 'id'             => $o->id,
                                                 'start_date'     => $o->start_date->format('d M Y'),
                                                 'end_date'       => $o->end_date->format('d M Y'),
+                                                'start_date_raw' => $o->start_date->format('Y-m-d'),
+                                                'end_date_raw'   => $o->end_date->format('Y-m-d'),
                                                 'location'       => $o->location,
                                                 'location_label' => $o->locationLabel(),
-                                                'notes'          => $o->notes,
+                                                'notes'          => $o->notes ?? '',
                                             ])) !!}
-                                        }; showOverrideModal = true">
+                                        }; overrideEditId = null; showOverrideModal = true">
                                         <svg width="14" height="14" fill="none" stroke="#3b82f6" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
                                     </button>
                                     @if($emp->id !== Auth::id())
